@@ -3,14 +3,14 @@ name: CI
 on: [push, pull_request]
 
 jobs:
-build-and-test:
-runs-on: ubuntu-latest
-steps:
-  - uses: actions/checkout@v6
-  - uses: ocaml/setup-ocaml@v3
-    with:
-      ocaml-compiler: 5.2.x
-  - name: Build and run tests
-    run: |
-      opam exec -- dune build --profile=dev
-      opam exec -- dune runtest
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: 5.2.x
+      - name: Build and run tests
+        run: |
+          opam exec -- dune build --profile=dev
+          opam exec -- dune runtest
