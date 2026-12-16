@@ -10,6 +10,8 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: 5.2.x
+      - name: Install dune
+        run: opam install -y dune
       - name: Build and run tests
         run: |
           opam exec -- dune build --profile=dev
