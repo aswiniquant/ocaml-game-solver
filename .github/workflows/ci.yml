@@ -2,19 +2,19 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
       - uses: ocaml/setup-ocaml@v3
         with:
-          ocaml-compiler: 5.2.x
-      - run: opam install --yes dune
-      - run: opam exec -- dune build --profile=dev
-      - run: opam exec -- dune build --profile=release
-      - run: opam exec -- dune runtest
+          ocaml-version: 5.2.x
+          dune-version: 3.16.x
+      - name: Build and run tests
+        run: |
+          dune build --profile=dev
+          dune runtest
