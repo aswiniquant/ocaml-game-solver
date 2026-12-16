@@ -166,4 +166,16 @@ let test_swimming_trials () =
     failwith "swimming trials MC agrees with DP"
 ;;
 
-let () = test_swimming_trials ()
+let test_hooks_11 () =
+  let sol11 = Hooks_11.solve_hooks 11 in
+  if not sol11.valid_partition then
+    failwith "hooks_11 should form a valid partition of 11x11";
+  if sol11.regions_found <> 11 then
+    failwith "hooks_11 should have 11 hook regions";
+  if sol11.total_cells_covered <> 121 then
+    failwith "hooks_11 should cover 121 cells"
+;;
+
+let () =
+  test_swimming_trials ();
+  test_hooks_11 ()

@@ -85,3 +85,21 @@ gives the probability that all races receive at least one bid.
 * **Equilibrium threshold:** A single robot can claim an uncovered race with probability $1 - P(3N-1, 0, N)$, which at $N = 8$ ($3N - 1 = 23$ opponents) gives $1 - P(23, 0, 8) \approx 0.334578 > \frac{1}{3}$, breaking the single-race all-in strategy as a symmetric Nash equilibrium.
 * **Inclusion–exclusion cross-check:** An independent analytical identity for OCaml test verification is
   $$P_{\text{uncovered}}(N) = 1 - P(3N-1, 0, N) = \sum_{k=1}^{N} (-1)^{k-1} \binom{N}{k} \left(1 - \frac{k}{N}\right)^{3N-1}.$$
+
+
+## 4. Hooks_11
+
+An $n \times n$ grid decomposes into $n$ nested L-shaped hooks indexed by arm length $k \in \{1, \dots, n\}$, where hook $k$ has cardinality $2k - 1$ and the telescoping sum satisfies
+$$\sum_{k=1}^{n} (2k - 1) = n^2.$$
+For general $n$, the $n$ hooks partition all $n^2$ cells into odd cardinalities $1, 3, 5, \dots, 2n - 1$; note that *Hooks 11* refers to the 11th puzzle in the Jane Street *Hooks* series and uses a $9 \times 9$ grid, while our solver and invariants parameterize cleanly over any $n \times n$ grid.
+
+### Constraint Families
+1. **Hook cardinality & entry assignment:** Each hook $k$ of size $2k - 1$ admits a specified multiset/value assignment consistent with its arm geometry and hook-level rules.
+2. **Row and column uniqueness / line rules:** Assigned values within every row and column respect uniqueness and any row/column sum or count constraints.
+3. **Adjacency & local interaction constraints:** Neighboring cells (orthogonally or diagonally, as governed by the puzzle rules) satisfy non-conflict and ordering conditions.
+4. **Global & boundary invariants:** Total placed counts, row/column/hook capacities, and boundary conditions remain consistent across the full $n \times n$ board.
+
+### Search & Pruning Invariants (`lib/core/search.ml` + `lib/puzzles/hooks_11.ml`)
+* **Capacity & bound pruning:** A partial assignment is pruned immediately if any row, column, or hook cannot reach its required count/sum with remaining open slots, or already exceeds an upper bound.
+* **Forward checking / domain consistency:** Placing a value narrows valid domains in affected rows, columns, and adjacent cells; if any remaining required item has zero valid placements, backtrack immediately.
+* **Deterministic variable ordering & invariant preservation:** Branching selects the most-constrained hook or cell first while preserving partition disjointness, grid bounds, and deterministic traversal across runs.

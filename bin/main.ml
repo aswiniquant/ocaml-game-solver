@@ -15,7 +15,7 @@ type config = {
 
 let usage () =
   prerr_endline
-    "Usage: ocaml-game-solver [--puzzle robot-baseball|robot-javelin|robot-swimming-trials] [--p FLOAT] \
+    "Usage: ocaml-game-solver [--puzzle robot-baseball|robot-javelin|robot-swimming-trials|hooks-11] [--p FLOAT] \
      [--mc-trials INT] [--seed INT] [--format text|json]";
   exit 2
 
@@ -72,7 +72,7 @@ let parse_args () =
         loop rest
     | "--help" :: _ | "-h" :: _ ->
         print_endline
-          "ocaml-game-solver [--puzzle robot-baseball|robot-javelin|robot-swimming-trials] [--p FLOAT] \
+          "ocaml-game-solver [--puzzle robot-baseball|robot-javelin|robot-swimming-trials|hooks-11] [--p FLOAT] \
            [--mc-trials INT] [--seed INT] [--format text|json]";
         exit 0
     | flag :: _ ->
@@ -197,12 +197,40 @@ let run_robot_swimming_trials cfg =
         s.n_races s.total_robots s.uncovered_win_prob ie mc.mean mc.std_error
         s.exceeds_one_third
 
+let run_hooks_11 cfg =
+  let n_grid =
+    match cfg.p_opt with
+    | Some v ->
+        let n = Float.to_int v in
+        if n <= 0 then (
+          prerr_endline "Error: --p must be >= 1 for hooks-11";
+          exit 2);
+        n
+    | None -> 11
+  in
+  let sol = Hooks_11.solve_hooks n_grid in
+  match cfg.format with
+  | Text ->
+      Printf.printf "=== Hooks 11 ===\n";
+      Printf.printf "Grid size:                  %d x %d\n" sol.grid_size
+        sol.grid_size;
+      Printf.printf "Hook regions:               %d\n" sol.regions_found;
+      Printf.printf "Total cells covered:        %d (expected %d)\n"
+        sol.total_cells_covered (sol.grid_size * sol.grid_size);
+      Printf.printf "Valid exact partition:      %b\n" sol.valid_partition
+  | Json ->
+      Printf.printf
+        "{\"puzzle\":\"hooks-11\",\"grid_size\":%d,\"regions_found\":%d,\"total_cells_covered\":%d,\"valid_partition\":%b}\n"
+        sol.grid_size sol.regions_found sol.total_cells_covered
+        sol.valid_partition
+
 let () =
   let cfg = parse_args () in
   match cfg.puzzle with
   | "robot-baseball" -> run_robot_baseball cfg
   | "robot-javelin" -> run_robot_javelin cfg
   | "robot-swimming-trials" -> run_robot_swimming_trials cfg
+  | "hooks-11" -> run_hooks_11 cfg
   | other ->
       prerr_endline ("Error: unknown puzzle: " ^ other);
       exit 2
