@@ -93,7 +93,55 @@ let test_robot_baseball_exact_and_invariants () =
   assert_close ~eps:tol_q ~label:"MC vs exact Q(0,0; p*)"
     opt.max_reach_3_2_prob mc_q.mean
 
+
+let test_robot_javelin () =
+  let sym = Robot_javelin.solve_symmetric () in
+  let phi = (sqrt 5.0 -. 1.0) /. 2.0 in
+  assert_close ~eps:1e-8 ~label:"javelin golden cutoff" phi sym.threshold;
+  assert_close ~eps:1e-6 ~label:"javelin symmetric win prob" 0.5
+    sym.quadrature_win_prob;
+
+  let mc_sym =
+    Monte_carlo.estimate ~seed:122025 ~trials:50_000 ~initial_state:()
+      ~step_episode:(fun rng () ->
+        Robot_javelin.simulate_symmetric_match rng sym.threshold)
+  in
+  assert_close ~eps:(3.5 *. mc_sym.std_error)
+    ~label:"MC vs exact javelin sym win prob" 0.5 mc_sym.mean;
+
+  let leak = Robot_javelin.solve_with_leak ~leak_threshold:phi () in
+  if leak.defender_win_prob >= 0.5 then
+    failwith
+      (Printf.sprintf "leakage should reduce defender win prob below 0.5, got %.6f"
+         leak.defender_win_prob);
+  if leak.defender_win_prob <= 0.4 then
+    failwith
+      (Printf.sprintf "unexpectedly low defender win prob: %.6f"
+         leak.defender_win_prob);
+
+  let mc_leak =
+    Monte_carlo.estimate ~seed:122026 ~trials:20_000 ~initial_state:()
+      ~step_episode:(fun rng () ->
+        let x1 = Random.State.float rng 1.0 in
+        let f1 =
+          if x1 < leak.defender_optimal_threshold then
+            Random.State.float rng 1.0
+          else x1
+        in
+        let k2 =
+          if x1 < leak.leak_threshold then leak.exploiter_keep_below_d
+          else leak.exploiter_keep_at_or_above_d
+        in
+        let x2 = Random.State.float rng 1.0 in
+        let f2 = if x2 < k2 then Random.State.float rng 1.0 else x2 in
+        if f1 > f2 then 1.0 else 0.0)
+  in
+  assert_close ~eps:(3.5 *. mc_leak.std_error)
+    ~label:"MC vs quadrature javelin leaked win prob" leak.defender_win_prob
+    mc_leak.mean
+
 let () =
   test_matrix_game ();
   test_robot_baseball_exact_and_invariants ();
+  test_robot_javelin ();
   print_endline "All game solver tests passed."

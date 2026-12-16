@@ -15,7 +15,8 @@ type config = {
 
 let usage () =
   prerr_endline
-    "Usage: ocaml-game-solver [--puzzle robot-baseball] [--p FLOAT]      [--mc-trials INT] [--seed INT] [--format text|json]";
+    "Usage: ocaml-game-solver [--puzzle robot-baseball|robot-javelin] [--p FLOAT] \
+     [--mc-trials INT] [--seed INT] [--format text|json]";
   exit 2
 
 let parse_args () =
@@ -71,7 +72,8 @@ let parse_args () =
         loop rest
     | "--help" :: _ | "-h" :: _ ->
         print_endline
-          "ocaml-game-solver --puzzle robot-baseball [--p FLOAT]            [--mc-trials INT] [--seed INT] [--format text|json]";
+          "ocaml-game-solver [--puzzle robot-baseball|robot-javelin] [--p FLOAT] \
+           [--mc-trials INT] [--seed INT] [--format text|json]";
         exit 0
     | flag :: _ ->
         prerr_endline ("Error: unknown or incomplete argument: " ^ flag);
@@ -107,27 +109,18 @@ let run_robot_baseball cfg =
   in
   match cfg.format with
   | Text ->
-      Printf.printf "=== Robot Baseball (Oct 2025) ===
-";
-      Printf.printf "Optimal p* maximizing q(p): %.10f
-" opt.best_p;
-      Printf.printf "Max full-count prob q(p*):  %.10f
-" opt.max_reach_3_2_prob;
-      Printf.printf "Evaluated p:                %.10f
-" sol.p;
-      Printf.printf "Exact V(0,0; p):            %.10f (MC: %.6f +/- %.6f)
-"
+      Printf.printf "=== Robot Baseball (Oct 2025) ===\n";
+      Printf.printf "Optimal p* maximizing q(p): %.10f\n" opt.best_p;
+      Printf.printf "Max full-count prob q(p*):  %.10f\n" opt.max_reach_3_2_prob;
+      Printf.printf "Evaluated p:                %.10f\n" sol.p;
+      Printf.printf "Exact V(0,0; p):            %.10f (MC: %.6f +/- %.6f)\n"
         sol.root_expected_runs mc_runs.mean (1.96 *. mc_runs.std_error);
-      Printf.printf "Exact Q(0,0; p):            %.10f (MC: %.6f +/- %.6f)
-
-"
+      Printf.printf "Exact Q(0,0; p):            %.10f (MC: %.6f +/- %.6f)\n\n"
         sol.root_reach_3_2_prob mc_q.mean (1.96 *. mc_q.std_error);
-      Printf.printf "Count   V(b,s)       Q(b,s)       x1*=y1*      Exploitability
-";
+      Printf.printf "Count   V(b,s)       Q(b,s)       x1*=y1*      Exploitability\n";
       List.iter
         (fun (st : Robot_baseball.state_solution) ->
-          Printf.printf "(%d,%d)   %.8f   %.8f   %.8f   %.2e
-"
+          Printf.printf "(%d,%d)   %.8f   %.8f   %.8f   %.2e\n"
             st.count.balls st.count.strikes st.expected_runs st.reach_3_2_prob
             st.wait_prob st.max_exploitability)
         (List.rev sol.states)
@@ -138,10 +131,43 @@ let run_robot_baseball cfg =
         sol.root_reach_3_2_prob mc_runs.mean mc_runs.std_error mc_q.mean
         mc_q.std_error
 
+let run_robot_javelin cfg =
+  let sym = Robot_javelin.solve_symmetric () in
+  let leak_d =
+    match cfg.p_opt with
+    | Some d -> d
+    | None -> sym.threshold
+  in
+  let leak = Robot_javelin.solve_with_leak ~leak_threshold:leak_d () in
+  let mc_sym =
+    Monte_carlo.estimate ~seed:cfg.seed ~trials:cfg.mc_trials ~initial_state:()
+      ~step_episode:(fun rng () ->
+        Robot_javelin.simulate_symmetric_match rng sym.threshold)
+  in
+  match cfg.format with
+  | Text ->
+      Printf.printf "=== Robot Javelin (Dec 2025) ===\n";
+      Printf.printf "Symmetric cutoff t*:        %.10f\n" sym.threshold;
+      Printf.printf "Symmetric win prob (exact): %.10f (quad: %.10f, MC: %.6f +/- %.6f)\n"
+        sym.exact_win_prob sym.quadrature_win_prob mc_sym.mean
+        (1.96 *. mc_sym.std_error);
+      Printf.printf "Leak threshold d:           %.10f\n" leak.leak_threshold;
+      Printf.printf "Defender optimal cutoff:    %.10f\n"
+        leak.defender_optimal_threshold;
+      Printf.printf "Exploiter keep (<d / >=d):  %.6f / %.6f\n"
+        leak.exploiter_keep_below_d leak.exploiter_keep_at_or_above_d;
+      Printf.printf "Defender win prob (model):  %.10f\n" leak.defender_win_prob
+  | Json ->
+      Printf.printf
+        "{\"puzzle\":\"robot-javelin\",\"sym_cutoff\":%.12f,\"sym_quad_win\":%.12f,\"mc_sym_mean\":%.12f,\"mc_sym_se\":%.12f,\"leak_d\":%.12f,\"def_cutoff\":%.12f,\"def_win\":%.12f}\n"
+        sym.threshold sym.quadrature_win_prob mc_sym.mean mc_sym.std_error
+        leak.leak_threshold leak.defender_optimal_threshold leak.defender_win_prob
+
 let () =
   let cfg = parse_args () in
   match cfg.puzzle with
   | "robot-baseball" -> run_robot_baseball cfg
+  | "robot-javelin" -> run_robot_javelin cfg
   | other ->
       prerr_endline ("Error: unknown puzzle: " ^ other);
       exit 2

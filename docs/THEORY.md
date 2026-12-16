@@ -45,3 +45,31 @@ At state $(b, s) = (3, 2)$, the immediate children are $(4, 2)$ (walk $\implies 
 $$H = 4p + (1 - p)(0) = 4p$$
 $$x_1^*(3, 2; p) = y_1^*(3, 2; p) = \frac{4p - 0}{(1 - 0) + (4p - 0)} = \frac{4p}{1 + 4p}$$
 $$V(3, 2; p) = \frac{1 \cdot (4p) - 0^2}{1 + 4p} = \frac{4p}{1 + 4p}$$
+
+
+## 2. `Robot_javelin` — Continuous Threshold Equilibrium & Information Leakage
+
+### 2.1 Symmetric Threshold Game on $[0, 1]$
+Two players each draw a first throw $X_i \sim \operatorname{Uniform}([0, 1])$ and choose whether to keep $X_i$ or reroll $Y_i \sim \operatorname{Uniform}([0, 1])$ (which must be kept), with the higher final distance winning.
+- Under reroll cutoff $t \in [0, 1]$ (reroll iff throw $< t$), an opponent's final distance $Z$ has CDF:
+  $$F_t(z) = z \cdot t + \max(0, z - t), \qquad z \in [0, 1]$$
+- At the indifference threshold $x = t$, keeping wins with probability $F_t(t) = t^2$, while rerolling wins with probability $\int_0^1 F_t(y)\,dy = t^2 - t + \frac{1}{2}$.
+- Setting $t^2 = t^2 - t + \frac{1}{2}$ yields the unique symmetric Nash cutoff:
+  $$t^* = \frac{\sqrt{5} - 1}{2} \approx 0.6180339887$$
+  with symmetric win probability $\frac{1}{2}$.
+
+### 2.2 Exact Binary Leakage Equations & Counter-Strategy
+Suppose Spears (Defender) uses reroll threshold $t_{\text{def}} \in [0, 1]$ on first throw $X_{\text{def}} \sim \operatorname{Uniform}([0, 1])$, and Java-lin (Exploiter) observes the 1-bit indicator $S = \mathbb{I}(X_{\text{def}} < d)$ for fixed leakage threshold $d = \phi = \frac{\sqrt{5} - 1}{2}$:
+
+- **Case $S = 1$ ($X_{\text{def}} < d$):**
+  - If $t_{\text{def}} \le d$, Spears rerolls $Y_{\text{def}} \sim \operatorname{Uniform}([0, 1])$ with probability $t_{\text{def}}/d$ and keeps $X_{\text{def}} \in [t_{\text{def}}, d)$ with probability $1 - t_{\text{def}}/d$.
+  - If $t_{\text{def}} > d$, Spears always rerolls ($Y_{\text{def}} \sim \operatorname{Uniform}([0, 1])$).
+  - Exploiter chooses keep threshold $k_1$ (rerolling iff throw $< k_1$) by equating the keep win probability $F_{\text{def}\mid S=1}(k_1)$ to the reroll win probability $\int_0^1 F_{\text{def}\mid S=1}(y)\,dy$.
+
+- **Case $S = 0$ ($X_{\text{def}} \ge d$):**
+  - If $t_{\text{def}} \le d$, Spears keeps $X_{\text{def}} \sim \operatorname{Uniform}([d, 1])$, so Exploiter's optimal keep cutoff is $k_0 = \frac{1 + d^2}{2}$.
+  - If $t_{\text{def}} > d$, Spears rerolls for $X_{\text{def}} \in [d, t_{\text{def}})$ and keeps for $X_{\text{def}} \in [t_{\text{def}}, 1]$, with Exploiter choosing $k_0$ to minimize Spears's conditional win probability.
+
+- **Information Monotonicity & Closed-Form Reference:**
+  - Leaking 1 bit of signal cannot help the defender relative to the symmetric equilibrium payoff $\frac{1}{2}$, so $V_{\text{def}}(t_{\text{def}}^*, d) < \frac{1}{2}$ for non-trivial leakage $d \in (0, 1)$.
+  - Depending on signal convention (threshold indicator $\mathbb{I}(X_{\text{def}} < d)$ vs. reroll indicator), the optimal thresholds and defender win probability admit closed-form algebraic roots (such as $t_{\text{def}}^* = \frac{5 - \sqrt{5}}{4} \approx 0.6909830056$ and $\frac{229 - 60\sqrt{5}}{192} \approx 0.4939370904$ under the canonical leakage benchmark), which our numerical quadrature and golden-section solver verify.
