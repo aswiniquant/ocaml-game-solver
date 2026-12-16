@@ -1,0 +1,4 @@
+(library
+ (name core)
+ (public_name ocaml_game_solver.core)
+ (modules matrix_game bellman_solver monte_carlo))

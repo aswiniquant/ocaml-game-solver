@@ -1,0 +1,5 @@
+(library
+ (name puzzles)
+ (public_name ocaml_game_solver.puzzles)
+ (libraries core)
+ (modules robot_baseball))

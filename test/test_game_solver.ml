@@ -1,0 +1,99 @@
+open Core
+open Puzzles
+
+let assert_close ~eps ~label expected actual =
+  if Float.is_nan actual || Float.abs (expected -. actual) > eps then
+    failwith
+      (Printf.sprintf "%s: expected %.12g, got %.12g (diff=%.3e > %.3e)"
+         label expected actual (Float.abs (expected -. actual)) eps)
+
+let test_matrix_game () =
+  (* Pure saddle point: [[3, 2], [1, 0]] -> (row 0, col 1), value 2.0 *)
+  let pure_m = [| [| 3.0; 2.0 |]; [| 1.0; 0.0 |] |] in
+  let pure_sol = Matrix_game.solve_2x2 pure_m in
+  assert_close ~eps:1e-13 ~label:"pure saddle value" 2.0 pure_sol.value;
+  assert_close ~eps:1e-13 ~label:"pure saddle exploitability" 0.0
+    pure_sol.max_exploitability;
+
+  (* Matching pennies: [[1, -1], [-1, 1]] -> (0.5, 0.5), value 0.0 *)
+  let mp = [| [| 1.0; -1.0 |]; [| -1.0; 1.0 |] |] in
+  let mp_sol = Matrix_game.solve_2x2 mp in
+  assert_close ~eps:1e-13 ~label:"matching pennies value" 0.0 mp_sol.value;
+  assert_close ~eps:1e-13 ~label:"matching pennies row p" 0.5
+    mp_sol.row_strategy.probs.(0);
+  assert_close ~eps:1e-13 ~label:"matching pennies col q" 0.5
+    mp_sol.col_strategy.probs.(0);
+  assert_close ~eps:1e-13 ~label:"matching pennies exploitability" 0.0
+    mp_sol.max_exploitability
+
+let test_robot_baseball_exact_and_invariants () =
+  let test_ps = [ 0.05; 0.15; 0.22697323; 0.4; 0.75 ] in
+  List.iter
+    (fun p ->
+      let sol = Robot_baseball.solve_for_p p in
+      (* Closed-form boundary check at (3, 2): V(3,2) = x1*(3,2) = 4p / (1 + 4p) *)
+      let expected_3_2 = (4.0 *. p) /. (1.0 +. (4.0 *. p)) in
+      let st_3_2 =
+        List.find
+          (fun (s : Robot_baseball.state_solution) ->
+            s.count.balls = 3 && s.count.strikes = 2)
+          sol.states
+      in
+      assert_close ~eps:1e-13 ~label:"V(3,2) closed form" expected_3_2
+        st_3_2.expected_runs;
+      assert_close ~eps:1e-13 ~label:"x1*(3,2) closed form" expected_3_2
+        st_3_2.wait_prob;
+      assert_close ~eps:1e-13 ~label:"Q(3,2) boundary" 1.0 st_3_2.reach_3_2_prob;
+
+      (* Exploitability and probability bounds across all 12 states *)
+      List.iter
+        (fun (st : Robot_baseball.state_solution) ->
+          if st.max_exploitability > 1e-12 then
+            failwith
+              (Printf.sprintf "exploitability too high at (%d,%d): %.3e"
+                 st.count.balls st.count.strikes st.max_exploitability);
+          if st.wait_prob < 0.0 || st.wait_prob > 1.0 then
+            failwith "wait_prob out of [0,1]";
+          if st.reach_3_2_prob < 0.0 || st.reach_3_2_prob > 1.0 then
+            failwith "reach_3_2_prob out of [0,1]")
+        sol.states)
+    test_ps;
+
+  (* Boundary endpoints p = 0 and p = 1 *)
+  let sol0 = Robot_baseball.solve_for_p 0.0 in
+  assert_close ~eps:1e-13 ~label:"V(0,0; p=0)" 0.0 sol0.root_expected_runs;
+  let sol1 = Robot_baseball.solve_for_p 1.0 in
+  if sol1.root_expected_runs <= 0.0 || sol1.root_expected_runs >= 4.0 then
+    failwith "unexpected V(0,0; p=1) range";
+
+  (* Optimize q(p) = Q(0, 0; p) *)
+  let opt = Robot_baseball.optimize_full_count_p ~samples:500 () in
+  if opt.best_p <= 0.1 || opt.best_p >= 0.4 then
+    failwith (Printf.sprintf "unexpected optimal p*: %.6f" opt.best_p);
+  if opt.max_reach_3_2_prob <= 0.25 || opt.max_reach_3_2_prob >= 0.35 then
+    failwith (Printf.sprintf "unexpected max q(p*): %.6f" opt.max_reach_3_2_prob);
+
+  (* Independent Monte Carlo verification at p* *)
+  let trials = 60_000 in
+  let mc_v =
+    Monte_carlo.estimate ~seed:2025 ~trials ~initial_state:()
+      ~step_episode:(fun rng () ->
+        fst (Robot_baseball.simulate_plate_appearance rng opt.best_p))
+  in
+  let mc_q =
+    Monte_carlo.estimate ~seed:2026 ~trials ~initial_state:()
+      ~step_episode:(fun rng () ->
+        if snd (Robot_baseball.simulate_plate_appearance rng opt.best_p) then 1.0
+        else 0.0)
+  in
+  let tol_v = 3.5 *. mc_v.std_error in
+  let tol_q = 3.5 *. mc_q.std_error in
+  assert_close ~eps:tol_v ~label:"MC vs exact V(0,0; p*)"
+    opt.expected_runs_at_best_p mc_v.mean;
+  assert_close ~eps:tol_q ~label:"MC vs exact Q(0,0; p*)"
+    opt.max_reach_3_2_prob mc_q.mean
+
+let () =
+  test_matrix_game ();
+  test_robot_baseball_exact_and_invariants ();
+  print_endline "All game solver tests passed."
