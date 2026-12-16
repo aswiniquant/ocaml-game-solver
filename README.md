@@ -1,3 +1,5 @@
+[![CI](https://github.com/aswiniquant/ocaml-game-solver/actions/workflows/ci.yml/badge.svg)](https://github.com/aswiniquant/ocaml-game-solver/actions/workflows/ci.yml)
+
 # `ocaml-game-solver`
 
 An OCaml quantitative game-theory, stochastic dynamic programming, and exact constraint-solving engine for Jane Street-style mathematical puzzles, backed by deterministic Monte Carlo rollouts and analytical/inclusion–exclusion cross-checks.
