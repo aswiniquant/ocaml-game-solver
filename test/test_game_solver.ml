@@ -145,3 +145,25 @@ let () =
   test_robot_baseball_exact_and_invariants ();
   test_robot_javelin ();
   print_endline "All game solver tests passed."
+
+let test_swimming_trials () =
+  let n8, s8 = Robot_swimming_trials.find_smallest_n_above (1.0 /. 3.0) in
+  if n8 <> 8 then
+    failwith "swimming trials smallest N above 1/3 should be 8";
+  if abs_float (s8.uncovered_win_prob -. 0.334578) > 1e-6 then
+    failwith "swimming trials p* at N=8 mismatch";
+  let ie8 = Robot_swimming_trials.inclusion_exclusion_uncovered_prob 8 in
+  if abs_float (s8.uncovered_win_prob -. ie8) > 1e-12 then
+    failwith "swimming trials DP vs inclusion-exclusion N=8 mismatch";
+  let mc8 =
+    Monte_carlo.estimate ~seed:122026 ~trials:30_000 ~initial_state:()
+      ~step_episode:(fun rng () ->
+        Robot_swimming_trials.simulate_trial rng ~n_races:8)
+  in
+  let se = sqrt (mc8.mean *. (1.0 -. mc8.mean) /. 30_000.0) in
+  let tol_mc = max 0.015 (4.0 *. se) in
+  if abs_float (mc8.mean -. s8.uncovered_win_prob) > tol_mc then
+    failwith "swimming trials MC agrees with DP"
+;;
+
+let () = test_swimming_trials ()

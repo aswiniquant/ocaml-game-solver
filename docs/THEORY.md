@@ -73,3 +73,15 @@ Suppose Spears (Defender) uses reroll threshold $t_{\text{def}} \in [0, 1]$ on f
 - **Information Monotonicity & Closed-Form Reference:**
   - Leaking 1 bit of signal cannot help the defender relative to the symmetric equilibrium payoff $\frac{1}{2}$, so $V_{\text{def}}(t_{\text{def}}^*, d) < \frac{1}{2}$ for non-trivial leakage $d \in (0, 1)$.
   - Depending on signal convention (threshold indicator $\mathbb{I}(X_{\text{def}} < d)$ vs. reroll indicator), the optimal thresholds and defender win probability admit closed-form algebraic roots (such as $t_{\text{def}}^* = \frac{5 - \sqrt{5}}{4} \approx 0.6909830056$ and $\frac{229 - 60\sqrt{5}}{192} \approx 0.4939370904$ under the canonical leakage benchmark), which our numerical quadrature and golden-section solver verify.
+
+
+## 3. Robot_swimming_trials
+
+With $3N - 1$ opponents choosing uniformly among $N$ races, the DP recurrence
+$$P(R, m, n) = \frac{m}{m+n} P(R-1, m, n) + \frac{n}{m+n} P(R-1, m+1, n-1)$$
+gives the probability that all races receive at least one bid.
+
+* **Base cases:** $P(R, m, 0) = 1$ for all $R \ge 0$ (all $N$ races already have at least one opponent), and $P(0, m, n) = 0$ for $n > 0$ (no opponents remain while $n$ races are still uncovered).
+* **Equilibrium threshold:** A single robot can claim an uncovered race with probability $1 - P(3N-1, 0, N)$, which at $N = 8$ ($3N - 1 = 23$ opponents) gives $1 - P(23, 0, 8) \approx 0.334578 > \frac{1}{3}$, breaking the single-race all-in strategy as a symmetric Nash equilibrium.
+* **Inclusion–exclusion cross-check:** An independent analytical identity for OCaml test verification is
+  $$P_{\text{uncovered}}(N) = 1 - P(3N-1, 0, N) = \sum_{k=1}^{N} (-1)^{k-1} \binom{N}{k} \left(1 - \frac{k}{N}\right)^{3N-1}.$$

@@ -2,4 +2,4 @@
  (name puzzles)
  (public_name ocaml_game_solver.puzzles)
  (libraries core)
- (modules robot_baseball))
+ (modules robot_swimming_trials robot_baseball robot_javelin))

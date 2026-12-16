@@ -15,7 +15,7 @@ type config = {
 
 let usage () =
   prerr_endline
-    "Usage: ocaml-game-solver [--puzzle robot-baseball|robot-javelin] [--p FLOAT] \
+    "Usage: ocaml-game-solver [--puzzle robot-baseball|robot-javelin|robot-swimming-trials] [--p FLOAT] \
      [--mc-trials INT] [--seed INT] [--format text|json]";
   exit 2
 
@@ -38,8 +38,8 @@ let parse_args () =
             prerr_endline ("Error: invalid --p value: " ^ v);
             exit 2
         in
-        if Float.is_nan x || x < 0.0 || x > 1.0 then (
-          prerr_endline "Error: --p must be in [0.0, 1.0]";
+        if Float.is_nan x || x < 0.0 || x > 1000.0 then (
+          prerr_endline "Error: --p must be finite and non-negative";
           exit 2);
         p_opt := Some x;
         loop rest
@@ -72,7 +72,7 @@ let parse_args () =
         loop rest
     | "--help" :: _ | "-h" :: _ ->
         print_endline
-          "ocaml-game-solver [--puzzle robot-baseball|robot-javelin] [--p FLOAT] \
+          "ocaml-game-solver [--puzzle robot-baseball|robot-javelin|robot-swimming-trials] [--p FLOAT] \
            [--mc-trials INT] [--seed INT] [--format text|json]";
         exit 0
     | flag :: _ ->
@@ -163,11 +163,46 @@ let run_robot_javelin cfg =
         sym.threshold sym.quadrature_win_prob mc_sym.mean mc_sym.std_error
         leak.leak_threshold leak.defender_optimal_threshold leak.defender_win_prob
 
+let run_robot_swimming_trials cfg =
+  let n_races =
+    match cfg.p_opt with
+    | Some v ->
+        let n = Float.to_int v in
+        if n <= 0 then (
+          prerr_endline "Error: --p must be >= 1 for robot-swimming-trials";
+          exit 2);
+        n
+    | None -> 8
+  in
+  let s = Robot_swimming_trials.solve_for_n n_races in
+  let ie = Robot_swimming_trials.inclusion_exclusion_uncovered_prob n_races in
+  let mc =
+    Monte_carlo.estimate ~seed:cfg.seed ~trials:cfg.mc_trials ~initial_state:()
+      ~step_episode:(fun rng () ->
+        Robot_swimming_trials.simulate_trial rng ~n_races)
+  in
+  match cfg.format with
+  | Text ->
+      Printf.printf "=== Robot Swimming Trials ===\n";
+      Printf.printf "N races:                    %d (3N robots: %d)\n" s.n_races
+        s.total_robots;
+      Printf.printf "Uncovered win prob (DP):    %.10f\n" s.uncovered_win_prob;
+      Printf.printf "Uncovered win prob (IE):    %.10f\n" ie;
+      Printf.printf "Uncovered win prob (MC):    %.6f +/- %.6f\n" mc.mean
+        (1.96 *. mc.std_error);
+      Printf.printf "Exceeds 1/3:                %b\n" s.exceeds_one_third
+  | Json ->
+      Printf.printf
+        "{\"puzzle\":\"robot-swimming-trials\",\"n_races\":%d,\"total_robots\":%d,\"dp_win_prob\":%.12f,\"ie_win_prob\":%.12f,\"mc_mean\":%.12f,\"mc_se\":%.12f,\"exceeds_one_third\":%b}\n"
+        s.n_races s.total_robots s.uncovered_win_prob ie mc.mean mc.std_error
+        s.exceeds_one_third
+
 let () =
   let cfg = parse_args () in
   match cfg.puzzle with
   | "robot-baseball" -> run_robot_baseball cfg
   | "robot-javelin" -> run_robot_javelin cfg
+  | "robot-swimming-trials" -> run_robot_swimming_trials cfg
   | other ->
       prerr_endline ("Error: unknown puzzle: " ^ other);
       exit 2
