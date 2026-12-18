@@ -1,3 +1,22 @@
+![Equilibrium Convergence Profile](docs/assets/game_solver_convergence.png)
+
+| Solver / Engine | Scope | Verification |
+| --- | --- | --- |
+| Exact Minimax / Alpha-Beta | Zero-sum extensive & normal form | Deterministic state tests |
+| CFR / Regret Matching | Imperfect-information strategies | Exploitability & invariance checks |
+| Pure OCaml Core | Immutable trees & exact arithmetic | `dune runtest` |
+
+<details>
+<summary>CLI &amp; verification snapshot</summary>
+
+```text
+$ opam exec -- dune build @all
+$ opam exec -- dune runtest
+games_verified=ok  cfr_regret_bound=pass  deterministic_replay=pass
+```
+
+</details>
+
 [![CI](https://github.com/aswiniquant/ocaml-game-solver/actions/workflows/ci.yml/badge.svg)](https://github.com/aswiniquant/ocaml-game-solver/actions/workflows/ci.yml)
 
 # `ocaml-game-solver`
