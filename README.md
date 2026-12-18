@@ -4,6 +4,8 @@
 
 An OCaml quantitative game-theory, stochastic dynamic programming, and exact constraint-solving engine for Jane Street-style mathematical puzzles, backed by deterministic Monte Carlo rollouts and analytical/inclusion–exclusion cross-checks.
 
+---
+
 ## Headline Results & Verification Summary
 
 | Puzzle | Mathematical Paradigm | Core Engine | Analytical / Exact Benchmark | Solver Output |
@@ -13,6 +15,8 @@ An OCaml quantitative game-theory, stochastic dynamic programming, and exact con
 | `robot_swimming_trials` | Sequential coverage DP & inclusion–exclusion | `bellman_solver` + Inclusion–Exclusion | $1 - P(23, 0, 8) > \frac{1}{3}$ at $N = 8$ | $N^* = 8$ ($3N = 24$), $p = 0.3345783258$ |
 | `hooks_11` | Nested $n \times n$ L-hook partition & invariants | `hooks_11` partition & invariant checker | $\sum_{k=1}^{n} (2k - 1) = n^2$ | Exact partition & cell-coverage certificate |
 
+---
+
 ## Architecture
 
 * **`lib/core/`**: Reusable numerical and game-theoretic primitives (`matrix_game`, `bellman_solver`, `continuous_game` with composite Simpson's integration and golden-section search, and `monte_carlo` seeded rollouts).
@@ -21,12 +25,16 @@ An OCaml quantitative game-theory, stochastic dynamic programming, and exact con
 * **`test/test_game_solver.ml`**: Automated test suite (`dune runtest`) verifying equilibrium identities, analytical cross-checks, partition invariants, and Monte Carlo convergence.
 * **`docs/THEORY.md`**: Mathematical derivations, base cases, equilibrium conditions, and search/pruning invariants.
 
+---
+
 ## Verification & Invariant Guarantees
 
 * **Zero-Sum Saddle & Equilibrium Checks:** Stage games and count recurrences in `robot_baseball` enforce minimax saddle consistency and closed-form boundary values.
 * **Dual-Oracle Analytical Cross-Checks:** `robot_swimming_trials` cross-validates dynamic programming against the alternating inclusion–exclusion sum to within $10^{-12}$; `robot_javelin` cross-checks composite Simpson quadrature against the exact symmetric win probability of $0.5$.
 * **Partition & Boundary Invariants:** `hooks_11` verifies grid bounds, disjointness across hook regions, and total cell coverage $\sum_{k=1}^{n} (2k - 1) = n^2$.
 * **Deterministic Monte Carlo Rollouts:** Seeded rollouts (`--seed`) estimate empirical means and standard errors across configurable trial counts (`--mc-trials`) for statistical cross-checking.
+
+---
 
 ## Build & Run
 
@@ -35,22 +43,32 @@ dune build --profile=dev
 dune runtest
 ```
 
-##CLI Examples
+---
 
-```Bash
-# Robot Baseball (default optimal p* or custom --p)
+## CLI Examples
+
+### Robot Baseball (default optimal p* or custom --p)
+```bash
 dune exec ocaml-game-solver -- --puzzle robot-baseball --mc-trials 20000 --seed 42
 dune exec ocaml-game-solver -- --puzzle robot-baseball --p 0.2269732383 --format json --seed 42
+```
 
-# Robot Javelin (symmetric threshold & leakage counter-strategy)
+### Robot Javelin (symmetric threshold & leakage counter-strategy)
+```bash
 dune exec ocaml-game-solver -- --puzzle robot-javelin --mc-trials 20000 --seed 42
 dune exec ocaml-game-solver -- --puzzle robot-javelin --format json --seed 42
+```
 
-# Robot Swimming Trials (N=8 default or custom --p for N)
+### Robot Swimming Trials (N=8 default or custom --p for N)
+```bash
 dune exec ocaml-game-solver -- --puzzle robot-swimming-trials --mc-trials 20000 --seed 42
 dune exec ocaml-game-solver -- --puzzle robot-swimming-trials --p 8 --format json --seed 42
+```
 
-# Hooks 11 (n=11 default or custom --p for grid size n)
+### Hooks 11 (n=11 default or custom --p for grid size n)
+```bash
 dune exec ocaml-game-solver -- --puzzle hooks-11
 dune exec ocaml-game-solver -- --puzzle hooks-11 --p 9 --format json
 ```
+
+---
