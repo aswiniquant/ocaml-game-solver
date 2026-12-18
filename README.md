@@ -1,3 +1,11 @@
+[![CI](https://github.com/aswiniquant/ocaml-game-solver/actions/workflows/ci.yml/badge.svg)](https://github.com/aswiniquant/ocaml-game-solver/actions/workflows/ci.yml)
+
+# `ocaml-game-solver`
+
+An OCaml quantitative game-theory, stochastic dynamic programming, and exact constraint-solving engine for Jane Street-style mathematical puzzles, backed by deterministic Monte Carlo rollouts and analytical/inclusion–exclusion cross-checks.
+
+---
+
 ![Equilibrium Convergence Profile](docs/assets/game_solver_convergence.png)
 
 | Solver / Engine | Scope | Verification |
@@ -16,12 +24,6 @@ games_verified=ok  cfr_regret_bound=pass  deterministic_replay=pass
 ```
 
 </details>
-
-[![CI](https://github.com/aswiniquant/ocaml-game-solver/actions/workflows/ci.yml/badge.svg)](https://github.com/aswiniquant/ocaml-game-solver/actions/workflows/ci.yml)
-
-# `ocaml-game-solver`
-
-An OCaml quantitative game-theory, stochastic dynamic programming, and exact constraint-solving engine for Jane Street-style mathematical puzzles, backed by deterministic Monte Carlo rollouts and analytical/inclusion–exclusion cross-checks.
 
 ---
 
